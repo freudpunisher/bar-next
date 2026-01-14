@@ -48,14 +48,9 @@ export default function PurchasesPage() {
 
   // Filter available products for the form based on type
   const availableFormProducts = useMemo(() => {
-    if (formPurchaseType === "drinks") {
-      return products.filter(p =>
-        drinkCategories.includes(p.category) && p.productType === 'countable'
-      );
-    } else {
-      return products.filter(p => p.productType === 'ingredient');
-    }
-  }, [products, formPurchaseType])
+    // Show all products regardless of the purchase type
+    return products;
+  }, [products])
 
   // Filter purchases based on active tab and search query
   const filteredPurchases = useMemo(() => {
@@ -556,13 +551,13 @@ export default function PurchasesPage() {
                             <SelectItem key={p.id} value={p.id}>
                               <div className="flex items-center gap-2">
                                 <span className="text-xs">{p.name}</span>
-                                <Badge variant="outline" className="text-[8px] font-bold border-muted/50 py-0 uppercase">{p.productType}</Badge>
+                                <Badge variant="outline" className="text-[8px] font-bold border-muted/50 py-0 uppercase">{p.category}</Badge>
                               </div>
                             </SelectItem>
                           ))}
                           {availableFormProducts.length === 0 && (
                             <div className="p-2 text-center text-[10px] text-muted-foreground italic">
-                              No {formPurchaseType === 'drinks' ? 'countable drinks' : 'kitchen ingredients'} found.
+                              No products found. Please add products first.
                             </div>
                           )}
                         </SelectContent>

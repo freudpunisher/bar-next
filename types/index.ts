@@ -1,8 +1,11 @@
-import { products, purchases, purchaseItems, suppliers as suppliersTable, sales, saleItems, stockMovements } from '@/lib/db/schema';
+import { products, purchases, purchaseItems, suppliers as suppliersTable, sales, saleItems, stockMovements, clients as clientsTable } from '@/lib/db/schema';
 import { InferSelectModel, InferInsertModel } from 'drizzle-orm';
 
 export type Product = InferSelectModel<typeof products>;
 export type NewProduct = InferInsertModel<typeof products>;
+
+export type Client = InferSelectModel<typeof clientsTable>;
+export type NewClient = InferInsertModel<typeof clientsTable>;
 
 export type Supplier = InferSelectModel<typeof suppliersTable>;
 export type NewSupplier = InferInsertModel<typeof suppliersTable>;

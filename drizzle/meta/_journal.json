@@ -29,6 +29,27 @@
       "when": 1767851393188,
       "tag": "0003_sad_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1768398073454,
+      "tag": "0004_add_clients_and_relations",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1768403123906,
+      "tag": "0005_superb_mantis",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1768403439495,
+      "tag": "0006_groovy_magdalene",
+      "breakpoints": true
     }
   ]
 }

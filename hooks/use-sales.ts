@@ -15,6 +15,6 @@ export const useSales = (page: number = 1, limit: number = 10) => {
         meta: response?.meta,
         isLoading,
         isError: error,
-        mutateSales,
+        mutate: mutateSales,
     };
 };

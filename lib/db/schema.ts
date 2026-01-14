@@ -3,7 +3,7 @@ import { relations } from "drizzle-orm"
 
 // Enums
 export const userRoleEnum = pgEnum("user_role", ["admin", "manager", "cashier"])
-export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "mobile_money"])
+export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "mobile_money", "credit"])
 export const stockMovementTypeEnum = pgEnum("stock_movement_type", ["purchase", "sale", "adjustment", "waste"])
 export const productTypeEnum = pgEnum("product_type", ["countable", "menu_item", "ingredient"])
 export const productCategoryEnum = pgEnum("product_category", ["drinks", "food", "desserts", "lemonade", "liqueur", "whiskey", "beer", "wine", "cocktails", "coffee", "tea", "other"])
@@ -102,8 +102,11 @@ export const sales = pgTable("sales", {
   discount: decimal("discount", { precision: 10, scale: 2 }).notNull().default("0"),
   totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
   paymentMethod: paymentMethodEnum("payment_method").notNull(),
+  isPaid: boolean("is_paid").notNull().default(true), // For credit sales tracking
   cashierId: uuid("cashier_id")
     .references(() => users.id),
+  clientId: uuid("client_id")
+    .references(() => clients.id),
   notes: text("notes"),
   saleDate: timestamp("sale_date").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -141,6 +144,18 @@ export const stockMovements = pgTable("stock_movements", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 })
 
+// Clients Table
+export const clients = pgTable("clients", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  phone: varchar("phone", { length: 50 }),
+  address: text("address"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+})
+
 // Business Settings Table
 export const businessSettings = pgTable("business_settings", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -159,6 +174,10 @@ export const usersRelations = relations(users, ({ many }) => ({
   sales: many(sales),
   purchases: many(purchases),
   stockMovements: many(stockMovements),
+}))
+
+export const clientsRelations = relations(clients, ({ many }) => ({
+  sales: many(sales),
 }))
 
 export const suppliersRelations = relations(suppliers, ({ many }) => ({
@@ -200,6 +219,10 @@ export const salesRelations = relations(sales, ({ one, many }) => ({
     fields: [sales.cashierId],
     references: [users.id],
   }),
+  client: one(clients, {
+    fields: [sales.clientId],
+    references: [clients.id],
+  }),
   items: many(saleItems),
 }))
 
@@ -228,6 +251,8 @@ export const stockMovementsRelations = relations(stockMovements, ({ one }) => ({
 // Type exports for TypeScript
 export type User = typeof users.$inferSelect
 export type NewUser = typeof users.$inferInsert
+export type Client = typeof clients.$inferSelect
+export type NewClient = typeof clients.$inferInsert
 export type Product = typeof products.$inferSelect
 export type NewProduct = typeof products.$inferInsert
 export type Supplier = typeof suppliers.$inferSelect

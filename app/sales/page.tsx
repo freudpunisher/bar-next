@@ -6,19 +6,22 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Calendar, Download, Search, ChevronDown, ChevronRight, TrendingUp, DollarSign, ShoppingBag } from "lucide-react"
+import { Calendar, Download, Search, ChevronDown, ChevronRight, TrendingUp, DollarSign, ShoppingBag, CheckCircle } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn, formatCurrency } from "@/lib/utils"
 import { useSales } from "@/hooks/use-sales"
 import { DashboardLayout } from "@/components/layout/dashboard-layout"
+import { useToast } from "@/components/ui/use-toast"
+import api from "@/lib/axios"
 
 export default function SalesPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [searchQuery, setSearchQuery] = useState("")
   const [paymentFilter, setPaymentFilter] = useState("all")
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
+  const { toast } = useToast()
 
-  const { sales, isLoading, meta } = useSales(currentPage, 10)
+  const { sales, isLoading, meta, mutate } = useSales(currentPage, 10)
 
   const toggleRow = (id: string) => {
     const next = new Set(expandedRows)
@@ -69,6 +72,7 @@ export default function SalesPage() {
                   <SelectItem value="cash" className="text-[10px] font-black uppercase">Cash</SelectItem>
                   <SelectItem value="card" className="text-[10px] font-black uppercase">Card</SelectItem>
                   <SelectItem value="mobile_money" className="text-[10px] font-black uppercase">Mobile Money</SelectItem>
+                  <SelectItem value="credit" className="text-[10px] font-black uppercase">Credit</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -230,33 +234,78 @@ export default function SalesPage() {
                                   ? "bg-success/5 text-success border-success/20"
                                   : sale.paymentMethod === "card"
                                     ? "bg-primary/5 text-primary border-primary/20"
-                                    : "bg-warning/5 text-warning border-warning/20"
+                                    : sale.paymentMethod === "credit"
+                                      ? "bg-blue-500/5 text-blue-500 border-blue-500/20"
+                                      : "bg-warning/5 text-warning border-warning/20"
                               )}
                             >
                               {sale.paymentMethod}
                             </Badge>
                           </td>
                           <td className="p-4">
-                            <div className="flex items-center gap-2">
-                              <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
-                              <span className="text-[10px] font-black uppercase tracking-tight text-success-foreground">Completed</span>
-                            </div>
+                            {sale.paymentMethod === 'credit' ? (
+                              sale.isPaid ? (
+                                <div className="flex items-center gap-2">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
+                                  <span className="text-[10px] font-black uppercase tracking-tight text-success-foreground">Payé</span>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-warning shadow-[0_0_8px_rgba(234,179,8,0.4)]" />
+                                  <span className="text-[10px] font-black uppercase tracking-tight text-warning-foreground">Impayé</span>
+                                </div>
+                              )
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
+                                <span className="text-[10px] font-black uppercase tracking-tight text-success-foreground">Completed</span>
+                              </div>
+                            )}
                           </td>
                           <td className="p-4 text-right">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className={cn(
-                                "h-8 text-[10px] font-black gap-1 uppercase tracking-widest transition-all rounded-lg",
-                                expandedRows.has(sale.id) ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary hover:bg-primary/5 border border-transparent hover:border-primary/10"
+                            <div className="flex items-center justify-end gap-2">
+                              {sale.paymentMethod === 'credit' && !sale.isPaid && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 text-[10px] font-black gap-1 uppercase tracking-widest transition-all rounded-lg border-success/20 text-success hover:bg-success/10"
+                                  onClick={async (e) => {
+                                    e.stopPropagation()
+                                    try {
+                                      await api.patch(`/sales/${sale.id}`, { isPaid: true })
+                                      mutate()
+                                      toast({
+                                        title: "Paiement enregistré",
+                                        description: `La vente ${sale.saleNumber} a été marquée comme payée.`,
+                                      })
+                                    } catch (error) {
+                                      toast({
+                                        title: "Erreur",
+                                        description: "Impossible de marquer comme payé.",
+                                        variant: "destructive",
+                                      })
+                                    }
+                                  }}
+                                >
+                                  <CheckCircle className="w-3 h-3" />
+                                  Marquer Payé
+                                </Button>
                               )}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                toggleRow(sale.id)
-                              }}
-                            >
-                              {expandedRows.has(sale.id) ? "CLOSE" : "VIEW FILE"}
-                            </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className={cn(
+                                  "h-8 text-[10px] font-black gap-1 uppercase tracking-widest transition-all rounded-lg",
+                                  expandedRows.has(sale.id) ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary hover:bg-primary/5 border border-transparent hover:border-primary/10"
+                                )}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  toggleRow(sale.id)
+                                }}
+                              >
+                                {expandedRows.has(sale.id) ? "CLOSE" : "VIEW FILE"}
+                              </Button>
+                            </div>
                           </td>
                         </tr>
 

@@ -52,8 +52,9 @@ export async function GET(req: NextRequest) {
             offset: offset,
         });
 
-        // Calculate stats (optional, could be a separate endpoint for performance)
-        // For now, let's keep it simple and just return the data.
+        console.log(`Stock movements query: page=${page}, limit=${limit}, type=${type}`);
+        console.log(`Found ${movements.length} movements out of ${totalCount} total`);
+        console.log(`Movement types in result:`, movements.map(m => m.movementType));
 
         const response: ApiResponse = {
             success: true,

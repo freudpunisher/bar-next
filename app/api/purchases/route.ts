@@ -76,35 +76,51 @@ export async function POST(req: NextRequest) {
                     totalPrice: item.totalPrice,
                 });
 
-                // 3. Update product stock (only if purchase is completed)
+                // 3. Update product stock and create movement (only if purchase is completed)
                 if (body.status === 'completed') {
                     const [product] = await tx.select().from(products).where(eq(products.id, item.productId)).limit(1);
 
-                    if (product && product.productType === 'countable') {
-                        const newStock = (product.currentStock || 0) + Number(item.quantity);
-                        await tx.update(products)
-                            .set({ currentStock: newStock })
-                            .where(eq(products.id, item.productId));
+                    console.log(`Processing item for product ${item.productId}, status: ${body.status}`);
 
-                        // 4. Record stock movement
-                        await tx.insert(stockMovements).values({
+                    if (product) {
+                        console.log(`Product found: ${product.name}, type: ${product.productType}`);
+
+                        // Update stock only for countable products
+                        if (product.productType === 'countable') {
+                            const currentStock = Number(product.currentStock || 0);
+                            const newStock = currentStock + Number(item.quantity);
+                            await tx.update(products)
+                                .set({ currentStock: newStock.toString() })
+                                .where(eq(products.id, item.productId));
+                            console.log(`Stock updated for ${product.name}: ${currentStock} -> ${newStock}`);
+                        }
+
+                        // 4. Record stock movement for ALL products (not just countable)
+                        const movement = await tx.insert(stockMovements).values({
                             productId: item.productId,
                             movementType: 'purchase',
                             quantity: item.quantity,
                             referenceId: newPurchase.id,
                             notes: `Purchase #${newPurchase.purchaseNumber}`,
                             userId: body.createdById,
-                        });
+                        }).returning();
+                        console.log(`Stock movement created for ${product.name}:`, movement[0]?.id);
+                    } else {
+                        console.log(`Product not found for ID: ${item.productId}`);
                     }
+                } else {
+                    console.log(`Purchase status is ${body.status}, skipping stock updates`);
                 }
             }
 
             return newPurchase;
         });
 
+        console.log('Purchase created successfully:', result.id);
         return NextResponse.json({ success: true, data: result });
     } catch (error) {
         console.error('Error creating purchase:', error);
+        console.error('Error details:', error instanceof Error ? error.message : 'Unknown error');
         return NextResponse.json(
             { success: false, error: 'Failed to create purchase' },
             { status: 500 }

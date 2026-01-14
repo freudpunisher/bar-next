@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
             tax = 0,
             discount = 0,
             cashierId = null,
+            clientId = null,
             notes = null
         } = body;
 
@@ -89,7 +90,9 @@ export async function POST(req: NextRequest) {
                 discount: discount.toString(),
                 totalAmount: totalAmount.toString(),
                 paymentMethod,
+                isPaid: paymentMethod !== 'credit', // Credit sales are unpaid by default
                 cashierId,
+                clientId,
                 notes,
             }).returning();
 

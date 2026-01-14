@@ -5,10 +5,12 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Search, Plus, Minus, Trash2, CreditCard, Smartphone, Banknote, X, ShoppingCart, Loader2, Wine } from "lucide-react"
+import { Search, Plus, Minus, Trash2, CreditCard, Smartphone, Banknote, X, ShoppingCart, Loader2, Wine, Users, UserCircle } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn, formatCurrency } from "@/lib/utils"
 import { useProducts } from "@/hooks/use-products"
+import { useClients } from "@/hooks/use-clients"
 import { DashboardLayout } from "@/components/layout/dashboard-layout"
 import { useToast } from "@/components/ui/use-toast"
 import api from "@/lib/axios"
@@ -27,6 +29,7 @@ interface CartItem {
 
 export default function POSPage() {
   const { products, isLoading: isLoadingProducts } = useProducts(1, 100)
+  const { clients } = useClients()
   const [cart, setCart] = useState<CartItem[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [activeCategory, setActiveCategory] = useState("all")
@@ -34,6 +37,7 @@ export default function POSPage() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<any>(null)
   const [showUnitSelection, setShowUnitSelection] = useState(false)
+  const [selectedClientId, setSelectedClientId] = useState<string>("walk-in")
 
   const [printData, setPrintData] = useState<any>(null)
   const receiptRef = React.useRef<HTMLDivElement>(null)
@@ -173,6 +177,7 @@ export default function POSPage() {
         subtotal: subtotal.toString(),
         totalAmount: total.toString(),
         paymentMethod: method,
+        clientId: selectedClientId !== "walk-in" ? selectedClientId : null,
         items: cart.map(item => ({
           productId: item.id,
           quantity: item.quantity,
@@ -345,8 +350,8 @@ export default function POSPage() {
           <Card className="bg-card border-muted-foreground/10 shadow-xl overflow-hidden flex-1 flex flex-col">
             <CardContent className="p-0 flex flex-col h-full">
               {/* Cart Header */}
-              <div className="p-4 lg:p-6 bg-muted/20 border-b border-muted">
-                <div className="flex items-center justify-between mb-1">
+              <div className="p-4 lg:p-6 bg-muted/20 border-b border-muted space-y-3">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 lg:gap-3">
                     <div className="h-8 w-8 lg:h-10 lg:w-10 rounded-xl lg:rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
                       <ShoppingCart className="h-4 w-4 lg:h-5 lg:w-5" />
@@ -359,6 +364,36 @@ export default function POSPage() {
                   <Button variant="ghost" size="sm" onClick={clearCart} disabled={cart.length === 0} className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8 lg:h-10 lg:w-10 rounded-lg lg:rounded-xl transition-all p-0">
                     <Trash2 className="h-4 w-4 lg:h-5 lg:w-5" />
                   </Button>
+                </div>
+
+                {/* Client Selection */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-3 w-3 lg:h-4 lg:w-4 text-muted-foreground" />
+                    <label className="text-[8px] lg:text-[10px] font-black uppercase tracking-widest text-muted-foreground">Customer</label>
+                  </div>
+                  <Select value={selectedClientId} onValueChange={setSelectedClientId}>
+                    <SelectTrigger className="h-9 lg:h-10 bg-background border-muted-foreground/10 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="walk-in">
+                        <div className="flex items-center gap-2">
+                          <UserCircle className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-bold">Client Passant</span>
+                        </div>
+                      </SelectItem>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          <div className="flex items-center gap-2">
+                            <Users className="h-4 w-4 text-primary" />
+                            <span className="font-bold">{client.name}</span>
+                            {client.phone && <span className="text-xs text-muted-foreground">({client.phone})</span>}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -527,8 +562,8 @@ export default function POSPage() {
                   <Banknote className="h-5 w-5 lg:h-6 lg:w-6" />
                 </div>
                 <div className="text-left">
-                  <p className="text-[10px] lg:text-[11px] font-black text-foreground uppercase tracking-widest">Liquid Reserve</p>
-                  <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase opacity-60">Settle with physical cash</p>
+                  <p className="text-[10px] lg:text-[11px] font-black text-foreground uppercase tracking-widest">Espèces</p>
+                  <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase opacity-60">Paiement en liquide</p>
                 </div>
               </Button>
 
@@ -542,8 +577,8 @@ export default function POSPage() {
                   <CreditCard className="h-5 w-5 lg:h-6 lg:w-6" />
                 </div>
                 <div className="text-left">
-                  <p className="text-[10px] lg:text-[11px] font-black text-foreground uppercase tracking-widest">Bank Authorization</p>
-                  <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase opacity-60">Credit or debit terminal</p>
+                  <p className="text-[10px] lg:text-[11px] font-black text-foreground uppercase tracking-widest">Carte Bancaire</p>
+                  <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase opacity-60">Carte de crédit ou débit</p>
                 </div>
               </Button>
 
@@ -557,10 +592,28 @@ export default function POSPage() {
                   <Smartphone className="h-5 w-5 lg:h-6 lg:w-6" />
                 </div>
                 <div className="text-left">
-                  <p className="text-[10px] lg:text-[11px] font-black text-foreground uppercase tracking-widest">Tele-Sync Wallet</p>
-                  <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase opacity-60">Mobile Money / QR Transfer</p>
+                  <p className="text-[10px] lg:text-[11px] font-black text-foreground uppercase tracking-widest">Mobile Money</p>
+                  <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase opacity-60">Paiement mobile / QR</p>
                 </div>
               </Button>
+
+              {/* Credit Payment - Only for registered clients */}
+              {selectedClientId !== "walk-in" && (
+                <Button
+                  variant="outline"
+                  disabled={isProcessing}
+                  className="h-16 lg:h-20 justify-start gap-4 lg:gap-6 px-6 lg:px-8 bg-transparent border-muted-foreground/10 hover:border-blue-500 hover:bg-blue-500/[0.02] rounded-2xl lg:rounded-3xl group transition-all"
+                  onClick={() => handlePayment("credit")}
+                >
+                  <div className="h-8 w-8 lg:h-10 lg:w-10 rounded-lg lg:rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-all shadow-lg shadow-blue-500/5">
+                    <Users className="h-5 w-5 lg:h-6 lg:w-6" />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-[10px] lg:text-[11px] font-black text-foreground uppercase tracking-widest">Crédit Client</p>
+                    <p className="text-[8px] lg:text-[10px] font-bold text-muted-foreground uppercase opacity-60">Vente à crédit</p>
+                  </div>
+                </Button>
+              )}
             </div>
           </div>
 

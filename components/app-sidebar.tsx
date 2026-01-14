@@ -1,5 +1,3 @@
-"use client"
-
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -17,6 +15,8 @@ import {
   PanelLeft,
   Box,
   History,
+  Users,
+  Truck,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -28,6 +28,8 @@ const navigation = [
   { name: "Inventory", href: "/inventory", icon: Package },
   { name: "Movements", href: "/inventory/movements", icon: History },
   { name: "Purchases", href: "/purchases", icon: ShoppingBag },
+  { name: "Clients", href: "/clients", icon: Users },
+  { name: "Suppliers", href: "/suppliers", icon: Truck },
   { name: "Reports", href: "/reports", icon: TrendingUp },
   { name: "Settings", href: "/settings", icon: Settings },
 ]

@@ -1,0 +1,1 @@
+ALTER TABLE "sales" ADD COLUMN "is_paid" boolean DEFAULT true NOT NULL;
