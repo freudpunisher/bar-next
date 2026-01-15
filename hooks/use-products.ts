@@ -9,8 +9,19 @@ const fetcher = async (url: string) => {
     return response.data;
 };
 
-export const useProducts = (page: number = 1, limit: number = 10) => {
-    const { data: response, error, isLoading, mutate: mutateProducts } = useSWR<ApiResponse<Product[]>>(`/products?page=${page}&limit=${limit}`, fetcher);
+export const useProducts = (page: number = 1, limit: number = 10, category?: string, type?: string) => {
+    const queryParams = new URLSearchParams({
+        page: page.toString(),
+        limit: limit.toString(),
+    });
+
+    if (category && category !== 'all') queryParams.append('category', category);
+    if (type && type !== 'all') queryParams.append('type', type);
+
+    const { data: response, error, isLoading, mutate: mutateProducts } = useSWR<ApiResponse<Product[]>>(
+        `/products?${queryParams.toString()}`,
+        fetcher
+    );
 
     const createProduct = async (productData: NewProduct) => {
         try {
@@ -41,13 +52,25 @@ export const useProducts = (page: number = 1, limit: number = 10) => {
         }
     };
 
+    const fetchAllCountable = async () => {
+        try {
+            const response = await fetcher(`/products?limit=all&type=countable`);
+            return response.data as Product[];
+        } catch (error) {
+            console.error('Failed to fetch full inventory:', error);
+            return [];
+        }
+    };
+
     return {
         products: response?.data || [],
         meta: response?.meta,
         isLoading,
         isError: error,
+        mutateProducts,
         createProduct,
         updateProduct,
         deleteProduct,
+        fetchAllCountable
     };
 };

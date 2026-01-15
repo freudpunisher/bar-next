@@ -4,6 +4,7 @@ import type React from "react"
 
 import { Analytics } from "@vercel/analytics/next"
 import { useState, useEffect } from "react"
+import { Toaster } from "sonner"
 
 export default function ClientLayout({
   children,
@@ -30,6 +31,7 @@ export default function ClientLayout({
     <>
       {children}
       <Analytics />
+      <Toaster richColors position="top-right" />
     </>
   )
 }

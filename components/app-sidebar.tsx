@@ -17,8 +17,12 @@ import {
   History,
   Users,
   Truck,
+  UserCog,
+  LogOut,
+  User,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/hooks/use-auth"
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -29,6 +33,7 @@ const navigation = [
   { name: "Movements", href: "/inventory/movements", icon: History },
   { name: "Purchases", href: "/purchases", icon: ShoppingBag },
   { name: "Clients", href: "/clients", icon: Users },
+  { name: "Users", href: "/users", icon: UserCog },
   { name: "Suppliers", href: "/suppliers", icon: Truck },
   { name: "Reports", href: "/reports", icon: TrendingUp },
   { name: "Settings", href: "/settings", icon: Settings },
@@ -41,6 +46,8 @@ interface AppSidebarProps {
 
 export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
   const pathname = usePathname()
+  const { user, logout } = useAuth()
+  const initials = user?.fullName?.split(' ').map(n => n[0]).join('').toUpperCase() || '??'
 
   return (
     <aside
@@ -101,26 +108,57 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
         </nav>
 
         {/* User section */}
-        {!isCollapsed && (
-          <div className="border-t border-sidebar-border p-4">
-            <div className="flex items-center gap-3 rounded-lg bg-sidebar-accent/50 px-3 py-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
-                JD
+        <div className="border-t border-sidebar-border p-2">
+          {!isCollapsed ? (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-3 rounded-lg bg-sidebar-accent/50 px-3 py-2.5 mb-1">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
+                  {initials}
+                </div>
+                <div className="flex-1 overflow-hidden">
+                  <p className="truncate text-sm font-medium text-sidebar-foreground">{user?.fullName || 'Guest'}</p>
+                  <p className="truncate text-xs text-sidebar-foreground/60 capitalize">{user?.role || 'User'}</p>
+                </div>
               </div>
-              <div className="flex-1 text-sm">
-                <p className="font-medium text-sidebar-foreground">John Doe</p>
-                <p className="text-xs text-sidebar-foreground/60">Manager</p>
-              </div>
+              <Link href="/profile">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start gap-3 px-3 h-9 text-sidebar-foreground/80 hover:text-sidebar-accent-foreground hover:bg-sidebar-accent/50"
+                >
+                  <User className="h-4 w-4" />
+                  <span>My Profile</span>
+                </Button>
+              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-3 px-3 h-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => logout()}
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Logout</span>
+              </Button>
             </div>
-          </div>
-        )}
-        {isCollapsed && (
-          <div className="border-t border-sidebar-border p-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground mx-auto">
-              JD
+          ) : (
+            <div className="flex flex-col gap-2 items-center">
+              <Link href="/profile" title="My Profile">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
+                  {initials}
+                </div>
+              </Link>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => logout()}
+                title="Logout"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </aside>
   )

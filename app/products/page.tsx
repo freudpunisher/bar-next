@@ -12,23 +12,54 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Plus,
-  Search
+  Search,
+  Printer
 } from 'lucide-react';
 import { Product, NewProduct } from '@/types';
 import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Input } from '@/components/ui/input';
+import { useRef } from 'react';
+import { useReactToPrint } from 'react-to-print';
+import { PrintableStockReport } from '@/components/inventory/printable-stock-report';
 
 export default function ProductsPage() {
   const [currentPage, setCurrentPage] = useState(1);
-  const { products, meta, isLoading, isError, createProduct, updateProduct, deleteProduct } = useProducts(currentPage, 10);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedType, setSelectedType] = useState<string>('all');
+  const { products, meta, isLoading, isError, createProduct, updateProduct, deleteProduct, fetchAllCountable } = useProducts(currentPage, 10, selectedCategory, selectedType);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [printProducts, setPrintProducts] = useState<Product[]>([]);
+  const stockReportRef = useRef<HTMLDivElement>(null);
+
+  const handlePrintStock = useReactToPrint({
+    contentRef: stockReportRef as any,
+    onAfterPrint: () => setIsPrinting(false),
+  });
+
+  const triggerPrint = async () => {
+    setIsPrinting(true);
+    const allCountable = await fetchAllCountable();
+    setPrintProducts(allCountable);
+    // Timeout to allow state update to render the component before printing
+    setTimeout(() => {
+      handlePrintStock();
+    }, 100);
+  };
 
   // Calculate statistics (total reflects current database state)
   const stats = useMemo(() => {
@@ -50,15 +81,25 @@ export default function ProductsPage() {
     };
   }, [products, meta]);
 
-  // Filter products based on search
+  // Filter products based on search (category/type filtering is now server-side)
   const filteredProducts = useMemo(() => {
     if (!products) return [];
     if (!searchQuery) return products;
     return products.filter(p =>
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchQuery.toLowerCase())
+      p.sku?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [products, searchQuery]);
+
+  const handleCategoryChange = (val: string) => {
+    setSelectedCategory(val);
+    setCurrentPage(1);
+  };
+
+  const handleTypeChange = (val: string) => {
+    setSelectedType(val);
+    setCurrentPage(1);
+  };
 
   const handleCreate = () => {
     setEditingProduct(null);
@@ -170,16 +211,66 @@ export default function ProductsPage() {
         {/* Action Bar & Table Section */}
         <div className="space-y-4">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-muted/20 p-4 rounded-xl border border-muted">
-            <div className="relative w-full md:w-96 group">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground group-focus-within:text-primary transition-colors">🔍</span>
-              <Input
-                placeholder="Search products, categories..."
-                className="pl-10 h-11 bg-background border-muted-foreground/10 focus:border-primary transition-all"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+            <div className="flex flex-col md:flex-row items-center gap-3 w-full md:w-auto flex-1">
+              <div className="relative w-full md:w-80 group">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground group-focus-within:text-primary transition-colors">🔍</span>
+                <Input
+                  placeholder="Search by name or SKU..."
+                  className="pl-10 h-11 bg-background border-muted-foreground/10 focus:border-primary transition-all"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+
+              <div className="flex items-center gap-2 w-full md:w-auto">
+                <Select value={selectedType} onValueChange={handleTypeChange}>
+                  <SelectTrigger className="h-11 w-full md:w-[160px] bg-background border-muted-foreground/10">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="countable">Countable</SelectItem>
+                    <SelectItem value="menu_item">Menu Item</SelectItem>
+                    <SelectItem value="ingredient">Ingredient</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={selectedCategory} onValueChange={handleCategoryChange}>
+                  <SelectTrigger className="h-11 w-full md:w-[180px] bg-background border-muted-foreground/10">
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    <SelectItem value="food">Food</SelectItem>
+                    <SelectItem value="drinks">Drinks</SelectItem>
+                    <SelectItem value="desserts">Desserts</SelectItem>
+                    <SelectItem value="lemonade">Lemonade</SelectItem>
+                    <SelectItem value="liqueur">Liqueur</SelectItem>
+                    <SelectItem value="whiskey">Whiskey</SelectItem>
+                    <SelectItem value="beer">Beer</SelectItem>
+                    <SelectItem value="wine">Wine</SelectItem>
+                    <SelectItem value="cocktails">Cocktails</SelectItem>
+                    <SelectItem value="coffee">Coffee</SelectItem>
+                    <SelectItem value="tea">Tea</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="flex items-center gap-2 w-full md:w-auto">
+              <Button
+                variant="outline"
+                onClick={triggerPrint}
+                disabled={isPrinting}
+                className="w-full md:w-auto h-11 px-4 gap-2 font-bold border-primary/20 hover:bg-primary/5 text-primary"
+              >
+                {isPrinting ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                ) : (
+                  <Printer className="h-4 w-4" />
+                )}
+                Print Stock Report
+              </Button>
               <Button onClick={handleCreate} className="w-full md:w-auto h-11 px-6 gap-2 font-bold shadow-lg shadow-primary/10">
                 <span className="text-sm">➕</span>
                 Add New Product
@@ -230,6 +321,14 @@ export default function ProductsPage() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* Hidden Stock Report for Printing */}
+        <div style={{ display: 'none' }}>
+          <PrintableStockReport
+            ref={stockReportRef}
+            products={printProducts}
+          />
+        </div>
       </div>
     </DashboardLayout>
   );

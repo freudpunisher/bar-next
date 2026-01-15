@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { db } from './index';
 import { products, suppliers, users } from './schema';
+import { hashPassword } from '../auth';
 
 async function seed() {
     console.log('🌱 Seeding products...');
@@ -73,8 +74,8 @@ async function seed() {
             category: 'drinks' as const,
             productType: 'countable' as const,
             sellingPrice: '2.50',
-            currentStock: 50,
-            minStockLevel: 10,
+            currentStock: '50',
+            minStockLevel: '10',
             isActive: true,
         },
         {
@@ -83,8 +84,8 @@ async function seed() {
             category: 'drinks' as const,
             productType: 'countable' as const,
             sellingPrice: '3.00',
-            currentStock: 24,
-            minStockLevel: 12,
+            currentStock: '24',
+            minStockLevel: '12',
             isActive: true,
         },
         {
@@ -93,8 +94,8 @@ async function seed() {
             category: 'food' as const,
             productType: 'countable' as const,
             sellingPrice: '5.50',
-            currentStock: 5, // Low stock
-            minStockLevel: 10,
+            currentStock: '5', // Low stock
+            minStockLevel: '10',
             isActive: true,
         },
         // More Menu Items
@@ -164,8 +165,8 @@ async function seed() {
             category: 'drinks' as const,
             productType: 'countable' as const,
             sellingPrice: '4.00',
-            currentStock: 15,
-            minStockLevel: 5,
+            currentStock: '15',
+            minStockLevel: '5',
             isActive: true,
         },
         {
@@ -174,8 +175,8 @@ async function seed() {
             category: 'other' as const,
             productType: 'countable' as const,
             sellingPrice: '0.50',
-            currentStock: 100,
-            minStockLevel: 20,
+            currentStock: '100',
+            minStockLevel: '20',
             isActive: true,
         },
         // Even More Items with New Categories
@@ -193,8 +194,8 @@ async function seed() {
             category: 'whiskey' as const,
             productType: 'countable' as const,
             sellingPrice: '45.00',
-            currentStock: 12,
-            minStockLevel: 3,
+            currentStock: '12',
+            minStockLevel: '3',
             isActive: true,
             allowPortionSelling: true,
             portionName: 'Gode',
@@ -207,8 +208,8 @@ async function seed() {
             category: 'liqueur' as const,
             productType: 'countable' as const,
             sellingPrice: '35.00',
-            currentStock: 8,
-            minStockLevel: 2,
+            currentStock: '8',
+            minStockLevel: '2',
             isActive: true,
             allowPortionSelling: true,
             portionName: 'Shot',
@@ -221,8 +222,8 @@ async function seed() {
             category: 'whiskey' as const,
             productType: 'countable' as const,
             sellingPrice: '65.00',
-            currentStock: 6,
-            minStockLevel: 2,
+            currentStock: '6',
+            minStockLevel: '2',
             isActive: true,
             allowPortionSelling: true,
             portionName: 'Gode',
@@ -235,8 +236,8 @@ async function seed() {
             category: 'drinks' as const,
             productType: 'countable' as const,
             sellingPrice: '55.00',
-            currentStock: 5,
-            minStockLevel: 2,
+            currentStock: '5',
+            minStockLevel: '2',
             isActive: true,
             allowPortionSelling: true,
             portionName: 'Glass',
@@ -249,8 +250,8 @@ async function seed() {
             category: 'beer' as const,
             productType: 'countable' as const,
             sellingPrice: '7.50',
-            currentStock: 48,
-            minStockLevel: 12,
+            currentStock: '48',
+            minStockLevel: '12',
             isActive: true,
         },
         {
@@ -259,8 +260,8 @@ async function seed() {
             category: 'wine' as const,
             productType: 'countable' as const,
             sellingPrice: '55.00',
-            currentStock: 24,
-            minStockLevel: 6,
+            currentStock: '24',
+            minStockLevel: '6',
             isActive: true,
         },
         {
@@ -336,8 +337,14 @@ async function seed() {
 
     try {
         console.log('👤 Seeding users...');
+        const hashedPassword = await hashPassword('password');
         for (const item of userData) {
-            await db.insert(users).values(item).onConflictDoNothing();
+            await db.insert(users)
+                .values({ ...item, password: hashedPassword })
+                .onConflictDoUpdate({
+                    target: users.email,
+                    set: { password: hashedPassword }
+                });
             console.log(`✅ Seeded User: ${item.email}`);
         }
 
